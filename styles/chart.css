@@ -1,0 +1,170 @@
+.chart-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Keep the SVG's plot origin on the same physical x coordinate as the
+     timeline grid. The chart controller and timeline both reserve
+     --axis-left on the panel's inner edge. */
+  padding: 0 0 8px;
+}
+
+.concentration-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+  border-radius: 9px;
+  touch-action: none;
+}
+
+.chart-grid-layer line {
+  stroke: #e7eae5;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-background {
+  fill: #fcfdfb;
+}
+
+.range-target {
+  fill: rgba(67, 171, 125, 0.13);
+}
+
+.range-danger {
+  fill: rgba(203, 84, 98, 0.075);
+}
+
+.control-target-zone {
+  fill: rgba(67, 171, 125, 0.14);
+  stroke: rgba(38, 125, 91, 0.72);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.control-target-zone.is-hard {
+  fill: rgba(67, 171, 125, 0.2);
+  stroke-width: 1.5;
+}
+
+.solver-candidate .candidate-schedule,
+.solver-candidate .candidate-cost {
+  display: block;
+  margin-top: 4px;
+}
+
+.solver-candidate .candidate-cost {
+  color: var(--muted-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-grid {
+  stroke: #e4e8e1;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-tick,
+.chart-axis-title {
+  fill: var(--muted);
+  font-family: var(--font);
+  font-size: 10px;
+}
+
+.chart-axis-title {
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.concentration-curve {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-event-mark {
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-crosshair {
+  stroke: var(--muted-strong);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-axis-layer text {
+  fill: var(--muted);
+  font-family: var(--font);
+  font-size: 11px;
+}
+
+.chart-axis-layer path,
+.chart-axis-layer line {
+  stroke: var(--line-strong);
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-zone-layer .target-zone {
+  fill: var(--success-soft);
+}
+
+.chart-zone-layer .outside-zone {
+  fill: var(--danger-soft);
+}
+
+.chart-series-layer path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-empty-message {
+  fill: var(--muted);
+  font-family: var(--font);
+  font-size: 13px;
+}
+
+.chart-tooltip {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  left: 16px;
+  min-width: 160px;
+  max-width: 245px;
+  padding: 9px 11px;
+  pointer-events: none;
+  border: 1px solid rgba(26, 30, 39, 0.12);
+  border-radius: 9px;
+  background: rgba(32, 36, 46, 0.94);
+  box-shadow: 0 8px 30px rgba(18, 21, 29, 0.2);
+  color: white;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip strong {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.chart-tooltip em {
+  color: #d7d9e8;
+  font-style: normal;
+}
+
+.tooltip-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+

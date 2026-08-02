@@ -1,0 +1,34 @@
+{
+  "id": "./",
+  "name": "Injectable Estradiol Tools",
+  "short_name": "Estradiol Tools",
+  "description": "Simulate injectable estradiol concentration curves and compare injection schedules.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f4",
+  "theme_color": "#deddda",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/screenshot.png",
+      "sizes": "3766x2044",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Estradiol concentration graph and schedule planner"
+    }
+  ]
+}

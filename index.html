@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#deddda">
+  <meta name="application-name" content="Injectable Estradiol Tools">
+  <meta name="description" content="Simulate injectable estradiol concentration curves and compare injection schedules.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Estradiol Tools">
+  <title>Estradiol Curve Planner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="vendor/normalize.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="main-content" class="workspace">
+    <section class="panel chart-panel" aria-labelledby="chart-heading">
+      <header class="panel-header chart-headerbar">
+        <div class="chart-title">
+          <h1 id="chart-heading">
+            Estradiol Blood Concentration Simulation
+            <a href="https://github.com/SitanHuang/AdvancedInjectableEstradiolSimulator" style="color: var(--muted) !important;font-size: 0.75em;margin-left: 1em;">
+              (Github)
+            </a>
+          </h1>
+        </div>
+        <span id="save-status" class="status-pill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          Data saved locally to browser
+        </span>
+        <div class="project-actions" aria-label="Project actions">
+          <button class="button button-quiet" id="import-project-button" type="button">Import JSON</button>
+          <button class="button button-quiet" id="export-project-button" type="button">Export JSON</button>
+          <button class="button button-danger-quiet" id="reset-project-button" type="button">Reset</button>
+          <input id="project-file-input" type="file" accept="application/json,.json" hidden>
+        </div>
+      </header>
+
+      <div class="chart-surface">
+        <div class="chart-toolbar">
+          <div id="chart-legend" class="chart-legend" aria-label="Visible series">
+            <button class="legend-item" type="button" aria-pressed="true" data-track-id="example-ev">
+              <span class="legend-swatch legend-swatch-ev" aria-hidden="true"></span>
+              Example · EV
+            </button>
+          </div>
+          <div id="chart-window-summary" class="window-summary" aria-live="polite">Sunday, Aug 2 – Sunday, Aug 30</div>
+          <div class="chart-unit" aria-label="Chart unit">pg/mL</div>
+        </div>
+
+        <div class="interaction-hint chart-interaction-hint" id="chart-interaction-hint">
+          <span><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + wheel zoom</span>
+          <span>Wheel pans horizontally</span>
+          <span>Double-click resets view</span>
+        </div>
+
+        <div id="chart-frame" class="chart-frame">
+          <svg id="concentration-chart" class="concentration-chart axis-aligned-plot" data-axis-left="172" viewBox="0 0 960 420" role="img" aria-label="Interactive simulated estradiol concentration over time" tabindex="0">
+          <title id="chart-svg-title">Simulated estradiol concentration over time</title>
+          <desc id="chart-svg-description">Interactive plot. Move the pointer across the chart or use the arrow keys to inspect values.</desc>
+          <defs>
+            <clipPath id="plot-clip">
+              <rect id="plot-clip-rect" x="64" y="20" width="876" height="350"></rect>
+            </clipPath>
+          </defs>
+          <g id="chart-zone-layer" class="chart-zone-layer" clip-path="url(#plot-clip)"></g>
+          <g id="chart-grid-layer" class="chart-grid-layer"></g>
+          <g id="chart-axis-layer" class="chart-axis-layer"></g>
+          <g id="chart-series-layer" class="chart-series-layer" clip-path="url(#plot-clip)"></g>
+          <g id="chart-event-layer" class="chart-event-layer" clip-path="url(#plot-clip)"></g>
+          <g id="chart-inspector-layer" class="chart-inspector-layer" clip-path="url(#plot-clip)"></g>
+          <text class="chart-empty-message" id="chart-empty-message" x="502" y="202" text-anchor="middle">Add an event to begin plotting</text>
+          </svg>
+          <div id="chart-tooltip" class="chart-tooltip" role="status" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel timeline-panel" aria-labelledby="timeline-heading">
+      <header class="panel-header timeline-header">
+        <div>
+          <p class="eyebrow">Schedule</p>
+          <h2 id="timeline-heading">Timeline</h2>
+        </div>
+        <div class="timeline-tools" aria-label="Timeline actions">
+          <button id="add-track-button" class="button button-primary button-compact" type="button">Add series</button>
+        </div>
+      </header>
+
+      <div id="timeline-toolbox" class="timeline-toolbox" aria-label="Timeline editing toolbox">
+        <div id="toolbox-tools" class="toolbox-group toolbox-modes" role="toolbar" aria-label="Editing tools">
+          <button id="tool-select" class="tool-button is-active" type="button" data-tool="select" aria-pressed="true" title="Select (V)"><span aria-hidden="true">↖</span><span>Select</span><kbd>V</kbd></button>
+          <button id="tool-injection" class="tool-button" type="button" data-tool="injection" aria-pressed="false" title="Place injection (I)"><span aria-hidden="true">│</span><span>Injection</span><kbd>I</kbd></button>
+          <button id="tool-steady" class="tool-button" type="button" data-tool="steady" aria-pressed="false" title="Place steady-state seed (S)"><span aria-hidden="true">≋</span><span>Steady seed</span><kbd>S</kbd></button>
+          <button id="tool-finite" class="tool-button" type="button" data-tool="finite" aria-pressed="false" title="Place finite seed (N)"><span aria-hidden="true">N</span><span>Finite seed</span><kbd>N</kbd></button>
+          <button id="tool-pan" class="tool-button" type="button" data-tool="pan" aria-pressed="false" title="Pan (H or hold Space)"><span aria-hidden="true">✋</span><span>Pan</span><kbd>H</kbd></button>
+          <button id="tool-constraint" class="tool-button tool-button-span" type="button" data-tool="constraint" aria-pressed="false" title="Draw constraint span (C)"><span aria-hidden="true">↔</span><span>Constraint</span><kbd>C</kbd></button>
+          <button id="tool-target" class="tool-button tool-button-span" type="button" data-tool="target" aria-pressed="false" title="Draw target span (T)"><span aria-hidden="true">▤</span><span>Target</span><kbd>T</kbd></button>
+        </div>
+
+        <div class="toolbox-group" role="group" aria-label="Edit history">
+          <button id="toolbox-undo" class="tool-icon-button" type="button" title="Undo (Ctrl/Command+Z)" aria-label="Undo" disabled>↶</button>
+          <button id="toolbox-redo" class="tool-icon-button" type="button" title="Redo (Ctrl/Command+Shift+Z)" aria-label="Redo" disabled>↷</button>
+        </div>
+
+        <label class="snap-control" for="timeline-snap-select">
+          <span>Snap</span>
+          <select id="timeline-snap-select" aria-describedby="effective-snap-label">
+            <option value="auto">Auto</option>
+            <option value="1" selected>1 hour</option>
+            <option value="6">6 hours</option>
+            <option value="12">12 hours</option>
+            <option value="24">1 day</option>
+            <option value="168">1 week</option>
+          </select>
+        </label>
+        <output id="effective-snap-label" class="effective-snap">Effective: 1 day</output>
+
+        <div class="toolbox-group viewport-buttons" role="group" aria-label="Timeline viewport">
+          <button id="viewport-pan-back" class="tool-icon-button" type="button" aria-label="Pan backward half a window" title="Pan backward">←</button>
+          <button id="viewport-pan-forward" class="tool-icon-button" type="button" aria-label="Pan forward half a window" title="Pan forward">→</button>
+          <button id="timeline-zoom-out" class="tool-icon-button" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="timeline-zoom-in" class="tool-icon-button" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+          <button id="timeline-fit" class="tool-text-button" type="button">Fit all</button>
+          <button id="viewport-day-zero" class="tool-text-button" type="button">Day 0</button>
+        </div>
+      </div>
+
+      <div id="selected-event-inspector" class="selection-inspector" aria-live="polite" hidden>
+        <span class="selection-inspector-label">Selected event</span>
+        <label>Series<select id="inspector-event-track"></select></label>
+        <label>Type<select id="inspector-event-type"><option value="injection">Injection</option><option value="forceSteady">Steady seed</option><option value="forceInterval">Finite seed</option></select></label>
+        <label>Time <input id="inspector-event-time" type="number" step="1"><small>h</small></label>
+        <label>Dose <input id="inspector-event-dose" type="number" min="0.001" step="0.001"><small>mg</small></label>
+        <label id="inspector-event-interval-field">Interval <input id="inspector-event-interval" type="number" min="0.5" step="0.5"><small>d</small></label>
+        <label id="inspector-event-cycles-field">Cycles <input id="inspector-event-cycles" type="number" min="1" step="1"></label>
+        <label class="inline-switch">Reset <input id="inspector-event-reset" type="checkbox" role="switch"></label>
+        <button id="inspector-event-edit" class="tool-text-button" type="button">Open editor</button>
+        <button id="inspector-event-duplicate" class="tool-text-button" type="button">Duplicate</button>
+        <button id="inspector-event-delete" class="tool-text-button is-danger" type="button">Delete</button>
+        <button id="inspector-event-close" class="selection-inspector-close" type="button" aria-label="Deselect event" title="Close selected event (Escape)">×</button>
+      </div>
+
+      <div class="timeline-hint interaction-hint">
+        <span><span class="hint-icon" aria-hidden="true">▦</span> Hover a cell to preview its weekday and time</span>
+        <span><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + wheel zoom</span>
+        <span>Wheel pans horizontally</span>
+        <span>Double-click resets</span>
+        <span id="timeline-snap-label">Snap: 1 day</span>
+      </div>
+
+      <div id="timeline-viewport" class="timeline-viewport" tabindex="0" aria-label="Injection event timeline">
+        <div id="timeline-content" class="timeline-content" role="grid" aria-describedby="timeline-instructions" aria-label="Simulation series and scheduled events"></div>
+        <div id="timeline-hover-cell" class="timeline-hover-cell" aria-hidden="true" hidden></div>
+        <output id="timeline-time-overlay" class="timeline-time-overlay" aria-live="polite" hidden>Monday, Aug 3, 2026 · 9:00 AM</output>
+      </div>
+      <p id="timeline-instructions" class="sr-only">Use the arrow keys to move a selected event. Hold Shift for larger steps. Press Enter to edit, Delete to remove, or Escape to deselect it.</p>
+    </section>
+
+    <aside class="panel sidebar" aria-label="Planner controls">
+      <nav class="sidebar-tabs" role="tablist" aria-label="Planner control sections">
+        <button id="settings-tab" class="sidebar-tab" type="button" role="tab" aria-selected="true" aria-controls="settings-panel">Settings</button>
+        <button id="series-tab" class="sidebar-tab" type="button" role="tab" aria-selected="false" aria-controls="series-panel" tabindex="-1">Series &amp; events</button>
+        <button id="controls-tab" class="sidebar-tab" type="button" role="tab" aria-selected="false" aria-controls="controls-panel" tabindex="-1">Controls</button>
+        <button id="import-tab" class="sidebar-tab" type="button" role="tab" aria-selected="false" aria-controls="history-import-panel" tabindex="-1">Import</button>
+      </nav>
+
+      <div class="sidebar-scroll">
+        <section id="settings-panel" class="tab-panel" role="tabpanel" aria-labelledby="settings-tab">
+          <form id="settings-form">
+            <fieldset class="control-group">
+              <legend>Personal calibration</legend>
+              <p class="field-help">Linearly scales the simulated concentration.</p>
+              <div class="fraction-input" aria-label="Calibration fraction">
+                <label>
+                  <span>Numerator</span>
+                  <input id="calibration-numerator" name="calibrationNumerator" type="number" min="0.001" step="0.001" value="432" inputmode="decimal">
+                </label>
+                <span class="fraction-divider" aria-hidden="true">/</span>
+                <label>
+                  <span>Denominator</span>
+                  <input id="calibration-denominator" name="calibrationDenominator" type="number" min="0.001" step="0.001" value="200" inputmode="decimal">
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="control-group">
+              <legend>Time &amp; display</legend>
+              <label class="field">
+                <span>Project epoch</span>
+                <input id="project-epoch" name="projectEpoch" type="datetime-local">
+              </label>
+              <label class="field">
+                <span>Display timezone</span>
+                <input id="display-timezone" name="displayTimezone" type="text" value="America/Los_Angeles" list="timezone-options" autocomplete="off" spellcheck="false">
+              </label>
+              <datalist id="timezone-options">
+                <option value="America/Los_Angeles"></option>
+                <option value="America/Denver"></option>
+                <option value="America/Chicago"></option>
+                <option value="America/New_York"></option>
+                <option value="Europe/London"></option>
+                <option value="Europe/Berlin"></option>
+                <option value="Asia/Tokyo"></option>
+                <option value="Australia/Sydney"></option>
+                <option value="UTC"></option>
+              </datalist>
+              <div class="field">
+                <span>Timeline labels</span>
+                <div class="radio-cards">
+                  <label><input type="radio" name="timeLabelMode" value="relative"><span>Day +N</span></label>
+                  <label><input type="radio" name="timeLabelMode" value="calendar" checked><span>Calendar</span></label>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="control-group">
+              <legend>Target zone</legend>
+              <label class="switch-row">
+                <span>
+                  <strong>Show target overlay</strong>
+                  <small>Highlight values inside and outside your range.</small>
+                </span>
+                <input id="target-zone-enabled" name="targetZoneEnabled" type="checkbox" role="switch">
+              </label>
+              <div class="two-column-fields">
+                <label class="field">
+                  <span>Lower <small>pg/mL</small></span>
+                  <input id="target-zone-min" name="targetZoneMin" type="number" min="0" step="1" value="100" inputmode="decimal">
+                </label>
+                <label class="field">
+                  <span>Upper <small>pg/mL</small></span>
+                  <input id="target-zone-max" name="targetZoneMax" type="number" min="0" step="1" value="300" inputmode="decimal">
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="control-group">
+              <legend>Plot scale</legend>
+              <label class="switch-row">
+                <span>
+                  <strong>Automatic Y-axis</strong>
+                  <small>Fit the scale to visible curves.</small>
+                </span>
+                <input id="y-axis-auto" name="yAxisAuto" type="checkbox" role="switch" checked>
+              </label>
+              <label class="field">
+                <span>Manual maximum <small>pg/mL</small></span>
+                <input id="y-axis-max" name="yAxisMax" type="number" min="1" step="10" value="500" inputmode="decimal" disabled>
+              </label>
+            </fieldset>
+          </form>
+        </section>
+
+        <section id="series-panel" class="tab-panel" role="tabpanel" aria-labelledby="series-tab" hidden>
+          <div class="section-heading-row">
+            <div>
+              <h3>Series</h3>
+            </div>
+            <button id="sidebar-add-track-button" class="button button-compact" type="button">Add</button>
+          </div>
+          <div class="data-view series-data-view">
+            <table class="data-table" aria-label="Simulation series">
+              <thead><tr><th scope="col">Series</th><th scope="col">Ester</th><th scope="col" class="numeric-column">Events</th><th scope="col" class="actions-column">Actions</th></tr></thead>
+              <tbody id="series-list" class="series-list"></tbody>
+            </table>
+          </div>
+
+          <div class="section-heading-row events-heading">
+            <div>
+              <h3>Events</h3>
+              <p id="event-count">0 scheduled</p>
+            </div>
+            <label class="search-field">
+              <span class="sr-only">Search events</span>
+              <input id="event-search" type="search" placeholder="Filter events" autocomplete="off">
+            </label>
+          </div>
+          <div class="data-view event-data-view">
+            <table class="data-table" aria-label="Scheduled events">
+              <thead><tr><th scope="col">Event</th><th scope="col">Series</th><th scope="col">Date and time</th></tr></thead>
+              <tbody id="event-list" class="event-list" aria-live="polite"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="controls-panel" class="tab-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
+          <div class="controls-workbench">
+            <div class="controls-spans-column">
+          <div class="section-intro">
+            <h3>Control spans &amp; candidate solver</h3>
+            <p>Draw explicit schedule constraints and concentration targets on the Control track, then compare candidate simulations.</p>
+          </div>
+
+          <div id="control-span-empty" class="empty-state">
+            <strong>No control span selected</strong>
+            <p>Choose Constraint or Target in the timeline toolbox and drag across the Control track.</p>
+          </div>
+
+          <form id="span-inspector" class="span-inspector" hidden>
+            <input id="span-id" name="spanId" type="hidden">
+            <div class="section-heading-row">
+              <div>
+                <p class="eyebrow">Selected control span</p>
+                <h3 id="span-inspector-title">Constraint span</h3>
+              </div>
+              <label class="compact-switch" title="Enable this span"><span>Enabled</span><input id="span-enabled" name="enabled" type="checkbox" role="switch" checked></label>
+            </div>
+            <div class="two-column-fields">
+              <label class="field"><span>Start <small>hours from epoch</small></span><input id="span-start-hours" name="startHours" type="number" step="1" required></label>
+              <label class="field"><span>End <small>hours from epoch</small></span><input id="span-end-hours" name="endHours" type="number" step="1" required></label>
+            </div>
+            <p id="span-calendar-summary" class="calendar-summary">Monday, Aug 3, 2026 – Monday, Aug 10, 2026</p>
+
+            <div id="constraint-span-fields">
+              <label class="field"><span>Target series / ester</span><select id="span-target-track" name="targetTrackId"></select></label>
+              <div class="two-column-fields">
+                <label class="field"><span>Minimum dose <small>mg</small></span><input id="span-min-dose" name="minDoseMg" type="number" min="0.001" step="0.001" value="1"></label>
+                <label class="field"><span>Maximum dose <small>mg</small></span><input id="span-max-dose" name="maxDoseMg" type="number" min="0.001" step="0.001" value="1"></label>
+                <label class="field"><span>Minimum injections</span><input id="span-min-count" name="minCount" type="number" min="1" step="1" value="1"></label>
+                <label class="field"><span>Maximum injections</span><input id="span-max-count" name="maxCount" type="number" min="1" step="1" value="8"></label>
+                <label class="field"><span>Minimum spacing <small>days</small></span><input id="span-min-spacing" name="minSpacingDays" type="number" min="0" step="0.5" value="3.5"></label>
+                <label class="field"><span>Permitted snap</span><select id="span-permitted-snap" name="snapHours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>1 day</option><option value="168">1 week</option></select></label>
+              </div>
+            </div>
+
+            <div id="target-span-fields" hidden>
+              <div class="two-column-fields">
+                <label class="field"><span>Lower bound <small>pg/mL</small></span><input id="span-target-min" name="targetMin" type="number" min="0" step="1" value="100"></label>
+                <label class="field"><span>Upper bound <small>pg/mL</small></span><input id="span-target-max" name="targetMax" type="number" min="0" step="1" value="300"></label>
+              </div>
+              <label class="switch-row inset-switch"><span><strong>Hard target</strong><small>Reject candidates that leave this band.</small></span><input id="span-target-hard" name="hard" type="checkbox" role="switch"></label>
+            </div>
+
+            <div class="inspector-actions">
+              <button id="save-span-button" class="button button-primary" type="submit">Save changes</button>
+              <button id="duplicate-span-button" class="button button-quiet" type="button">Duplicate</button>
+              <button id="delete-span-button" class="button button-danger-quiet" type="button">Delete</button>
+            </div>
+          </form>
+
+          <div class="section-heading-row controls-list-heading">
+            <div><h3>Saved spans</h3><p id="control-span-count">0 active</p></div>
+          </div>
+          <div id="control-span-list" class="control-span-list" aria-live="polite"></div>
+
+            </div>
+            <div class="controls-solver-column">
+          <form id="solver-form" class="solver-form">
+            <div class="section-heading-row">
+              <div><h3>Candidate solver</h3><p id="solver-readiness">Add and enable a constraint and a target to solve.</p></div>
+            </div>
+            <div class="radio-cards solver-mode-cards">
+              <label><input id="solver-mode-steady" type="radio" name="solverMode" value="steady"><span><strong>Steady state</strong><small>Repeated regimens</small></span></label>
+              <label><input id="solver-mode-finite" type="radio" name="solverMode" value="finite" checked><span><strong>Finite schedule</strong><small>Bounded search</small></span></label>
+            </div>
+            <label class="field"><span>Cost preset</span><select id="solver-preset" name="preset"><option value="balanced" selected>Balanced</option><option value="range">Stay in range</option><option value="count">Fewer injections</option><option value="dose">Lower total dose</option></select></label>
+
+            <details id="solver-advanced" class="solver-advanced">
+              <summary>Advanced weights</summary>
+              <div class="solver-weight-grid">
+                <label class="field"><span>Undershoot</span><input id="solver-weight-undershoot" name="weightUndershoot" type="number" min="0" step="0.01" value="1"></label>
+                <label class="field"><span>Overshoot</span><input id="solver-weight-overshoot" name="weightOvershoot" type="number" min="0" step="0.01" value="1"></label>
+                <label class="field"><span>Total dose</span><input id="solver-weight-dose" name="weightDose" type="number" min="0" step="0.01" value="0.12"></label>
+                <label class="field"><span>Injection count</span><input id="solver-weight-count" name="weightCount" type="number" min="0" step="0.01" value="0.08"></label>
+                <label class="field"><span>Variability</span><input id="solver-weight-variability" name="weightVariability" type="number" min="0" step="0.01" value="0.25"></label>
+              </div>
+            </details>
+
+            <div class="two-column-fields">
+              <label class="field"><span>Dose step <small>mg</small></span><input id="solver-dose-step" name="doseStep" type="number" min="0.001" step="0.001" value="0.05"></label>
+              <label class="field"><span>Evaluation cap</span><input id="solver-evaluation-cap" name="evaluationCap" type="number" min="100" max="500000" step="100" value="50000"></label>
+            </div>
+            <div class="solver-actions">
+              <button id="solve-button" class="button button-primary" type="submit" disabled>Solve schedules</button>
+              <button id="cancel-solve-button" class="button button-quiet" type="button" hidden>Cancel</button>
+            </div>
+            <div id="solver-progress-wrap" class="solver-progress-wrap" hidden>
+              <progress id="solver-progress" max="50000" value="0"></progress>
+              <output id="solver-progress-label">0 / 50,000 schedules</output>
+            </div>
+          </form>
+
+          <section id="solver-review-sheet" class="solver-review-sheet" aria-labelledby="solver-review-heading" hidden>
+            <header class="review-header">
+              <div><p class="eyebrow">Candidate simulation</p><h3 id="solver-review-heading">Compare schedules</h3></div>
+              <button id="close-solver-review" class="modal-close" type="button" aria-label="Close candidate review">×</button>
+            </header>
+            <div id="solver-model-summary" class="notice notice-neutral">Uses the current ester model, project events, and calibration factor.</div>
+            <p class="field-help">Select a candidate to preview it. Nothing changes until you explicitly apply one.</p>
+            <div id="solver-candidate-list" class="solver-candidate-list"></div>
+            <button id="apply-solver-candidate" class="button button-primary button-full" type="button" disabled>Apply selected candidate</button>
+          </section>
+            </div>
+          </div>
+        </section>
+
+        <section id="history-import-panel" class="tab-panel" role="tabpanel" aria-labelledby="import-tab" hidden>
+          <div class="section-intro">
+            <h3>Import injection history</h3>
+            <p>Paste logbook rows containing a dose such as “1 mg” and a final timestamp. Review all rows before adding them.</p>
+          </div>
+          <form id="history-import-form">
+            <label class="field">
+              <span>Import into series</span>
+              <select id="history-import-track" name="trackId"></select>
+            </label>
+            <label class="field">
+              <span>Timestamp timezone</span>
+              <input id="history-import-timezone" name="timezone" type="text" value="America/Los_Angeles" list="timezone-options" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>Logbook rows</span>
+              <textarea id="history-import-text" name="historyText" rows="9" placeholder="1 mg    8/2/26 9:00:00 AM"></textarea>
+            </label>
+            <button id="parse-history-button" class="button button-secondary button-full" type="submit">Review import</button>
+          </form>
+
+          <section id="history-import-preview" class="import-preview" aria-labelledby="import-preview-heading" hidden>
+            <div class="section-heading-row">
+              <div>
+                <h3 id="import-preview-heading">Import preview</h3>
+                <p id="import-preview-summary" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+            <div id="import-preview-errors" class="notice notice-error" role="alert" hidden></div>
+            <div id="import-preview-rows" class="preview-rows"></div>
+            <button id="confirm-history-import" class="button button-primary button-full" type="button">Add valid injections</button>
+          </section>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <!-- <footer class="app-footer">
+    <span aria-hidden="true">ⓘ</span>
+  </footer> -->
+
+  <div id="event-dialog" class="event-popover anchored-popover" role="dialog" aria-modal="false" aria-labelledby="event-dialog-title" hidden>
+    <form id="event-form">
+      <header class="popover-header modal-header">
+        <div>
+          <p class="eyebrow">Timeline event</p>
+          <h2 id="event-dialog-title">Add event</h2>
+        </div>
+        <button id="event-close-button" class="modal-close" value="cancel" type="button" aria-label="Close event editor">×</button>
+      </header>
+      <div class="popover-body modal-body">
+        <input id="event-id" name="eventId" type="hidden">
+        <div class="two-column-fields">
+          <label class="field">
+            <span>Series</span>
+            <select id="event-track" name="trackId" required></select>
+          </label>
+          <label class="field">
+            <span>Event type</span>
+            <select id="event-type" name="eventType" required>
+              <option value="injection">Injection</option>
+              <option value="forceSteady">Force steady state</option>
+              <option value="forceInterval">Force intervalled dose</option>
+            </select>
+          </label>
+        </div>
+        <div class="field event-time-mode-field">
+          <span>Enter time as</span>
+          <div class="radio-cards">
+            <label><input id="event-time-mode-calendar" type="radio" name="eventTimeInputMode" value="calendar" checked><span>Calendar time</span></label>
+            <label><input id="event-time-mode-relative" type="radio" name="eventTimeInputMode" value="relative"><span>From epoch</span></label>
+          </div>
+        </div>
+        <div class="two-column-fields event-primary-fields">
+          <label id="event-calendar-time-field" class="field">
+            <span>Calendar date &amp; time</span>
+            <input id="event-calendar-time" name="calendarTime" type="datetime-local">
+            <small id="event-calendar-weekday">Monday in America/Los_Angeles</small>
+          </label>
+          <label id="event-offset-hours-field" class="field" hidden>
+            <span>Time from epoch <small>hours</small></span>
+            <input id="event-offset-hours" name="offsetHours" type="number" step="1" value="0" required inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Dose <small>mg</small></span>
+            <input id="event-dose" name="doseMg" type="number" min="0.001" step="0.001" value="1" required inputmode="decimal">
+          </label>
+        </div>
+        <div id="force-event-fields" class="force-event-fields" hidden>
+          <div class="two-column-fields">
+            <label class="field">
+              <span>Interval <small>days</small></span>
+              <input id="event-interval-days" name="intervalDays" type="number" min="0.5" step="0.5" value="3.5" inputmode="decimal">
+            </label>
+            <label id="event-cycle-count-field" class="field" hidden>
+              <span>Previous cycles</span>
+              <input id="event-cycle-count" name="cycleCount" type="number" min="1" step="1" value="4" inputmode="numeric">
+            </label>
+          </div>
+          <label class="switch-row inset-switch">
+            <span>
+              <strong>Reset earlier contributions</strong>
+              <small>Earlier events stop affecting this series after this point.</small>
+            </span>
+            <input id="event-reset-prior" name="resetPrior" type="checkbox" role="switch" checked>
+          </label>
+        </div>
+        <div class="notice notice-neutral" id="default-regimen-note">
+          Doses are in EV (estradiol valerate).
+        </div>
+      </div>
+      <footer class="popover-footer modal-footer">
+        <button id="delete-event-button" class="button button-danger-quiet" value="delete" type="submit" hidden>Delete</button>
+        <span class="modal-footer-spacer"></span>
+        <button id="cancel-event-button" class="button button-quiet" value="cancel" type="button">Cancel</button>
+        <button id="save-event-button" class="button button-primary" value="save" type="submit">Save event</button>
+      </footer>
+    </form>
+  </div>
+
+  <div id="span-popover" class="span-popover anchored-popover" role="dialog" aria-modal="false" aria-labelledby="span-popover-title" hidden>
+    <form id="span-form">
+      <header class="popover-header modal-header">
+        <div><p class="eyebrow">Control track</p><h2 id="span-popover-title">Add constraint span</h2></div>
+        <button id="span-popover-close" class="modal-close" type="button" aria-label="Close span editor">×</button>
+      </header>
+      <div class="popover-body modal-body">
+        <input id="span-popover-id" name="spanId" type="hidden">
+        <input id="span-popover-type" name="spanType" type="hidden" value="constraint">
+        <p id="span-popover-time" class="span-popover-time">Monday, Aug 3, 2026 – Monday, Aug 10, 2026</p>
+        <div id="span-popover-constraint-fields">
+          <label class="field"><span>Series / ester</span><select id="span-popover-track" name="targetTrackId"></select></label>
+          <div class="two-column-fields">
+            <label class="field"><span>Dose range <small>minimum mg</small></span><input id="span-popover-min-dose" name="minDoseMg" type="number" min="0.001" step="0.001" value="1"></label>
+            <label class="field"><span>Maximum <small>mg</small></span><input id="span-popover-max-dose" name="maxDoseMg" type="number" min="0.001" step="0.001" value="1"></label>
+            <label class="field"><span>Injection count <small>minimum</small></span><input id="span-popover-min-count" name="minCount" type="number" min="1" step="1" value="1"></label>
+            <label class="field"><span>Maximum</span><input id="span-popover-max-count" name="maxCount" type="number" min="1" step="1" value="8"></label>
+            <label class="field"><span>Minimum spacing <small>days</small></span><input id="span-popover-spacing" name="minSpacingDays" type="number" min="0" step="0.5" value="3.5"></label>
+            <label class="field"><span>Permitted snap</span><select id="span-popover-snap" name="snapHours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>1 day</option><option value="168">1 week</option></select></label>
+          </div>
+        </div>
+        <div id="span-popover-target-fields" hidden>
+          <div class="two-column-fields">
+            <label class="field"><span>Lower bound <small>pg/mL</small></span><input id="span-popover-target-min" name="targetMin" type="number" min="0" step="1" value="100"></label>
+            <label class="field"><span>Upper bound <small>pg/mL</small></span><input id="span-popover-target-max" name="targetMax" type="number" min="0" step="1" value="300"></label>
+          </div>
+          <label class="switch-row inset-switch"><span><strong>Hard target</strong><small>Reject candidates that leave the band.</small></span><input id="span-popover-hard" name="hard" type="checkbox" role="switch"></label>
+        </div>
+        <div class="notice notice-neutral">No span affects the project until you save it.</div>
+      </div>
+      <footer class="popover-footer modal-footer">
+        <button id="cancel-span-button" class="button button-quiet" type="button">Cancel</button>
+        <button id="save-span-popover-button" class="button button-primary" type="submit">Save span</button>
+      </footer>
+    </form>
+  </div>
+
+  <dialog id="track-dialog" class="modal modal-small">
+    <form id="track-form" method="dialog">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Simulation series</p>
+          <h2 id="track-dialog-title">Add series</h2>
+        </div>
+        <button class="modal-close" value="cancel" type="submit" aria-label="Close series editor">×</button>
+      </header>
+      <div class="modal-body">
+        <input id="track-id" name="trackId" type="hidden">
+        <label class="field">
+          <span>Name</span>
+          <input id="track-name" name="name" type="text" value="EV 1 mg / 3.5 days" maxlength="80" required>
+        </label>
+        <div class="two-column-fields">
+          <label class="field">
+            <span>Ester</span>
+            <select id="track-ester" name="ester" required>
+              <option value="eb">Estradiol benzoate</option>
+              <option value="ev" selected>Estradiol valerate</option>
+              <option value="ec_o">Estradiol cypionate (oil)</option>
+              <option value="ec_s">Estradiol cypionate (suspension)</option>
+              <option value="een">Estradiol enanthate</option>
+              <option value="eu">Estradiol undecylate</option>
+              <option value="pep">Polyestradiol phosphate</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Color</span>
+            <input id="track-color" name="color" type="color" value="#5a5bd6">
+          </label>
+        </div>
+        <label class="switch-row inset-switch">
+          <span><strong>Visible on chart</strong></span>
+          <input id="track-visible" name="visible" type="checkbox" role="switch" checked>
+        </label>
+      </div>
+      <footer class="modal-footer">
+        <button id="delete-track-button" class="button button-danger-quiet" value="delete" type="submit" hidden>Delete</button>
+        <span class="modal-footer-spacer"></span>
+        <button class="button button-quiet" value="cancel" type="submit">Cancel</button>
+        <button id="save-track-button" class="button button-primary" value="save" type="submit">Save series</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="reset-dialog" class="modal modal-small">
+    <form id="reset-form" method="dialog">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Start over</p>
+          <h2>Reset this project?</h2>
+        </div>
+        <button class="modal-close" value="cancel" type="submit" aria-label="Close reset confirmation">×</button>
+      </header>
+      <div class="modal-body">
+        <p>This replaces the current workspace with the illustrative estradiol valerate example. Export first if you want a backup.</p>
+      </div>
+      <footer class="modal-footer">
+        <span class="modal-footer-spacer"></span>
+        <button class="button button-quiet" value="cancel" type="submit">Cancel</button>
+        <button id="confirm-reset-button" class="button button-danger" value="confirm" type="submit">Reset project</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/ester-data.js"></script>
+  <script src="js/time.js"></script>
+  <script src="js/importer.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/solver.js"></script>
+  <script src="js/toolbox.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/timeline.js"></script>
+  <script src="js/app-core.js"></script>
+  <script src="js/app-render.js"></script>
+  <script src="js/app-interactions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

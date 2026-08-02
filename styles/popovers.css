@@ -1,0 +1,71 @@
+/* Anchored, nonmodal Calendar-style editors. */
+.anchored-popover {
+  position: fixed;
+  z-index: 80;
+  width: min(430px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 18px 55px rgba(17, 20, 28, 0.24), 0 2px 10px rgba(17, 20, 28, 0.12);
+  color: var(--ink);
+}
+
+.anchored-popover[hidden] {
+  display: none;
+}
+
+.anchored-popover::before {
+  position: absolute;
+  top: var(--popover-arrow-top, 18px);
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 1px solid var(--line-strong);
+  border-top: 0;
+  border-right: 0;
+  background: white;
+  content: "";
+}
+
+.popover-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: 12px 14px;
+  background: white;
+}
+
+.popover-body {
+  padding: 4px 14px 14px;
+}
+
+.popover-footer {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  padding: 10px 14px;
+}
+
+.event-time-mode-field {
+  margin-top: 9px;
+}
+
+.event-primary-fields {
+  align-items: start;
+}
+
+#event-calendar-weekday {
+  color: var(--accent-dark);
+  font-weight: 580;
+}
+
+.span-popover-time {
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+}
+
+

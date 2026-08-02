@@ -1,0 +1,168 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Browser smoke test</title>
+<iframe id="app" src="../index.html" style="width:1440px;height:1000px"></iframe>
+<pre id="result">RUNNING</pre>
+<script>
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const waitFor = async (condition, message) => {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      if (condition()) return;
+      await pause(25);
+    }
+    throw new Error(message);
+  };
+  document.getElementById('app').addEventListener('load', async event => {
+    const frame = event.target;
+    const doc = frame.contentDocument;
+    const view = frame.contentWindow;
+    try {
+      await pause(400);
+      assert(doc.querySelector('.concentration-curve'), 'default curve did not render');
+      assert(doc.querySelectorAll('.timeline-event').length === 5, 'default events did not render');
+
+      doc.getElementById('add-track-button').click();
+      assert(doc.getElementById('track-dialog').open, 'add-series dialog did not open');
+      doc.getElementById('track-name').value = 'Smoke test series';
+      doc.getElementById('save-track-button').click();
+      await pause(100);
+      assert(doc.querySelectorAll('.series-card').length === 2, 'series was not added');
+
+      const secondGrid = doc.querySelectorAll('.timeline-row-grid')[1];
+      const rect = secondGrid.getBoundingClientRect();
+      secondGrid.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: rect.left + rect.width / 2 }));
+      assert(!doc.getElementById('event-dialog').hidden, 'timeline click did not open event editor');
+      assert(doc.getElementById('event-dose').value === '1', 'default event dose is not 1 mg');
+      assert(doc.getElementById('event-interval-days').value === '3.5', 'default interval is not 3.5 days');
+      doc.getElementById('save-event-button').click();
+      await pause(100);
+      assert(doc.querySelectorAll('.timeline-event').length === 6, 'event was not added');
+
+      const testPlacementTool = async (buttonId, expectedType) => {
+        doc.getElementById(buttonId).click();
+        assert(doc.getElementById(buttonId).getAttribute('aria-pressed') === 'true', buttonId + ' did not activate');
+        const grid = doc.querySelectorAll('.timeline-row-grid')[1];
+        const bounds = grid.getBoundingClientRect();
+        grid.dispatchEvent(new view.MouseEvent('click', { bubbles: true, clientX: bounds.left + bounds.width * 0.41, clientY: bounds.top + 15 }));
+        assert(!doc.getElementById('event-dialog').hidden, buttonId + ' did not open the event popover');
+        assert(doc.getElementById('event-type').value === expectedType, buttonId + ' opened the wrong event type');
+        assert(/Sun|Mon|Tue|Wed|Thu|Fri|Sat/.test(doc.getElementById('event-calendar-weekday').textContent), 'event callout omitted the weekday');
+        doc.getElementById('cancel-event-button').click();
+      };
+      await testPlacementTool('tool-injection', 'injection');
+      await testPlacementTool('tool-steady', 'forceSteady');
+      await testPlacementTool('tool-finite', 'forceInterval');
+
+      doc.getElementById('timeline-snap-select').value = '1';
+      doc.getElementById('timeline-snap-select').dispatchEvent(new view.Event('change', { bubbles: true }));
+      doc.getElementById('tool-injection').click();
+      let snapGrid = doc.querySelectorAll('.timeline-row-grid')[1];
+      let snapRect = snapGrid.getBoundingClientRect();
+      snapGrid.dispatchEvent(new view.PointerEvent('pointermove', { bubbles: true, clientX: snapRect.left + snapRect.width / 3, clientY: snapRect.top + 18 }));
+      const hoverTime = snapGrid.querySelector('.timeline-hover-time');
+      assert(hoverTime && !hoverTime.hidden, 'timeline hover time was not shown');
+      assert(/Sun|Mon|Tue|Wed|Thu|Fri|Sat/.test(hoverTime.textContent), 'hover callout omitted the weekday');
+      snapGrid.dispatchEvent(new view.MouseEvent('click', { bubbles: true, clientX: snapRect.left + snapRect.width / 3, clientY: snapRect.top + 18 }));
+      const snappedOffset = Number(doc.getElementById('event-offset-hours').value);
+      assert(Number.isInteger(snappedOffset), 'one-hour snap did not produce an hourly time');
+      assert(snappedOffset % 24 !== 0, 'one-hour snap was incorrectly aligned to the visible day grid');
+      doc.getElementById('cancel-event-button').click();
+
+      const drawSpan = async (toolId, expectedType, from, to) => {
+        doc.getElementById(toolId).click();
+        const grid = doc.querySelector('.timeline-control-grid');
+        const bounds = grid.getBoundingClientRect();
+        grid.dispatchEvent(new view.PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: bounds.left + bounds.width * from, clientY: bounds.top + 20 }));
+        doc.dispatchEvent(new view.PointerEvent('pointermove', { bubbles: true, buttons: 1, clientX: bounds.left + bounds.width * to, clientY: bounds.top + 20 }));
+        doc.dispatchEvent(new view.PointerEvent('pointerup', { bubbles: true, button: 0, clientX: bounds.left + bounds.width * to, clientY: bounds.top + 20 }));
+        assert(!doc.getElementById('span-popover').hidden, toolId + ' did not open the span popover');
+        assert(doc.getElementById('span-popover-type').value === expectedType, toolId + ' opened the wrong span type');
+        doc.getElementById('save-span-popover-button').click();
+        await pause(50);
+      };
+      await drawSpan('tool-constraint', 'constraint', 0.18, 0.42);
+      await drawSpan('tool-target', 'target', 0.30, 0.64);
+      assert(doc.querySelectorAll('.timeline-control-span').length === 2, 'control spans were not saved');
+      assert(doc.querySelector('.control-target-zone'), 'target span was not overlaid on the main chart');
+
+      doc.getElementById('controls-tab').click();
+      doc.getElementById('solver-preset').value = 'range';
+      doc.getElementById('solver-preset').dispatchEvent(new Event('change', { bubbles: true }));
+      await pause(50);
+      assert(doc.getElementById('solver-weight-undershoot').value === '3', 'cost preset did not update undershoot');
+      assert(doc.getElementById('solver-weight-dose').value === '0.05', 'cost preset did not update dose weight');
+
+      const eventCountBeforeSolve = doc.querySelectorAll('.timeline-event').length;
+      doc.getElementById('solver-evaluation-cap').value = '100';
+      doc.getElementById('solver-mode-steady').click();
+      assert(!doc.getElementById('solve-button').disabled, 'solver remained disabled after valid spans: ' + doc.getElementById('solver-readiness').textContent);
+      const chartHeightBeforeSolve = doc.querySelector('.chart-panel').getBoundingClientRect().height;
+      doc.getElementById('solve-button').click();
+      try {
+        await waitFor(() => !doc.getElementById('solver-review-sheet').hidden, 'steady-state solver did not open candidate review');
+      } catch (error) {
+        throw new Error(error.message + ' · UI: ' + doc.getElementById('toast-region').textContent);
+      }
+      assert(doc.querySelectorAll('.solver-candidate').length > 0, 'steady-state solver produced no candidate cards');
+      assert(doc.querySelectorAll('.concentration-curve').length >= 2, 'selected candidate did not preview on the main plot');
+      const chartHeightAfterSolve = doc.querySelector('.chart-panel').getBoundingClientRect().height;
+      const timelineBoundsAfterSolve = doc.querySelector('.timeline-panel').getBoundingClientRect();
+      assert(Math.abs(chartHeightAfterSolve - chartHeightBeforeSolve) <= 1, 'opening candidate review resized the main graph');
+      assert(timelineBoundsAfterSolve.top < view.innerHeight && timelineBoundsAfterSolve.bottom <= view.innerHeight, 'opening candidate review pushed the timeline outside the viewport');
+      assert(doc.documentElement.scrollHeight <= view.innerHeight, 'opening candidate review introduced root-level scrolling');
+      assert(/Estradiol valerate/.test(doc.getElementById('solver-model-summary').textContent), 'candidate review omitted the ester model');
+      assert(/432 \/ 200/.test(doc.getElementById('solver-model-summary').textContent), 'candidate review omitted calibration inputs');
+      doc.getElementById('apply-solver-candidate').click();
+      await pause(50);
+      assert(doc.querySelectorAll('.timeline-event').length > eventCountBeforeSolve, 'applying a candidate did not create generated events');
+      doc.getElementById('toolbox-undo').click();
+      await pause(50);
+      assert(doc.querySelectorAll('.timeline-event').length === eventCountBeforeSolve, 'one undo did not atomically revert the candidate');
+
+      doc.getElementById('solver-mode-finite').click();
+      doc.getElementById('solver-evaluation-cap').value = '500000';
+      doc.getElementById('solve-button').click();
+      doc.getElementById('cancel-solve-button').click();
+      await waitFor(() => doc.getElementById('cancel-solve-button').hidden, 'finite solver did not respond to cancellation');
+      doc.getElementById('close-solver-review').click();
+
+      const initialWindow = doc.getElementById('chart-window-summary').textContent;
+      const chartSvg = doc.getElementById('concentration-chart');
+      chartSvg.dispatchEvent(new view.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120, clientX: chartSvg.getBoundingClientRect().left + 500 }));
+      await pause(50);
+      const pannedWindow = doc.getElementById('chart-window-summary').textContent;
+      assert(pannedWindow !== initialWindow, 'ordinary wheel did not pan the main graph');
+      const timelineGridAfterPan = doc.querySelector('.timeline-row-grid');
+      timelineGridAfterPan.dispatchEvent(new view.WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -120, clientX: timelineGridAfterPan.getBoundingClientRect().left + 350 }));
+      await pause(50);
+      assert(doc.getElementById('chart-window-summary').textContent !== pannedWindow, 'Ctrl+wheel did not zoom the shared viewport');
+      chartSvg.dispatchEvent(new view.MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: chartSvg.getBoundingClientRect().left + 500 }));
+      await pause(50);
+
+      const chartPlot = doc.querySelector('.chart-background').getBoundingClientRect();
+      const timelinePlot = doc.querySelector('.timeline-row-grid').getBoundingClientRect();
+      assert(Math.abs(chartPlot.left - timelinePlot.left) <= 1, 'chart and timeline left edges are not pixel aligned');
+      assert(Math.abs(chartPlot.right - timelinePlot.right) <= 1, 'chart and timeline right edges are not pixel aligned');
+      assert(doc.querySelector('.chart-event-line').getAttribute('stroke-dasharray'), 'main graph event lines are not dashed');
+
+      frame.style.width = '430px';
+      view.dispatchEvent(new view.Event('resize'));
+      await pause(180);
+      const mobileChartPlot = doc.querySelector('.chart-background').getBoundingClientRect();
+      const mobileTimelinePlot = doc.querySelector('.timeline-row-grid').getBoundingClientRect();
+      assert(Math.abs(mobileChartPlot.left - mobileTimelinePlot.left) <= 1, 'mobile chart and timeline left edges are not pixel aligned');
+      assert(Math.abs(mobileChartPlot.right - mobileTimelinePlot.right) <= 1, 'mobile chart and timeline right edges are not pixel aligned');
+      const chartLevel = Array.from(doc.querySelector('.chart-grid[data-offset-hours]').classList).find(name => /^chart-grid-(hour|day|week)$/.test(name)).replace('chart-grid-', '');
+      const timelineLevel = Array.from(doc.querySelector('.timeline-grid-line').classList).find(name => /^grid-(hour|day|week)$/.test(name)).replace('grid-', '');
+      assert(chartLevel === timelineLevel, 'mobile chart and timeline chose different semantic grid levels');
+
+      doc.getElementById('target-zone-enabled').click();
+      await pause(100);
+      assert(doc.querySelector('.range-target'), 'target zone did not render');
+      document.getElementById('result').textContent = 'PASS';
+    } catch (error) {
+      document.getElementById('result').textContent = 'FAIL: ' + error.message + '\n' + error.stack;
+    }
+  }, { once: true });
+</script>

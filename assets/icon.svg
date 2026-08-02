@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Injectable Estradiol Tools">
+  <rect width="512" height="512" rx="92" fill="#f7f6f4"/>
+  <rect x="52" y="52" width="408" height="408" rx="58" fill="#fff" stroke="#b9b8b5" stroke-width="12"/>
+  <path d="M92 128h328M92 224h328M92 320h328M92 416h328M128 92v328M224 92v328M320 92v328M416 92v328" stroke="#deddda" stroke-width="8"/>
+  <path d="M84 350c43-7 58-139 112-139 58 0 53 103 100 103 50 0 61-139 132-145" fill="none" stroke="#087f5b" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M350 92v328" stroke="#e01b24" stroke-width="14"/>
+  <circle cx="350" cy="121" r="15" fill="#e01b24"/>
+</svg>
