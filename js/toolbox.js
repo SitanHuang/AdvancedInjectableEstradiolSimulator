@@ -17,7 +17,7 @@
   var SNAP_OPTIONS = Object.freeze(['auto', 1, 6, 12, 24, 168]);
   var DEFAULT_PREFERENCES = Object.freeze({
     version: PREFERENCES_VERSION,
-    snapOverride: '1',
+    snapOverride: 1,
     placement: Object.freeze({
       injection: Object.freeze({ doseMg: 1 }),
       repeatInjection: Object.freeze({ doseMg: 1, intervalHours: 84, count: 4 }),
@@ -76,7 +76,7 @@
     input = input && typeof input === 'object' ? input : {};
     return {
       version: PREFERENCES_VERSION,
-      snapOverride: isSnap(input.snapOverride) ? input.snapOverride : '1',
+      snapOverride: isSnap(input.snapOverride) ? input.snapOverride : 1,
       placement: cleanPlacement(input.placement)
     };
   }

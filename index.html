@@ -121,7 +121,7 @@
             <option value="168">1 week</option>
           </select>
         </label>
-        <output id="effective-snap-label" class="effective-snap">Effective: 1 day</output>
+        <output id="effective-snap-label" class="effective-snap">Effective: 1 hour</output>
 
         <div class="toolbox-group viewport-buttons" role="group" aria-label="Timeline viewport">
           <button id="viewport-pan-back" class="tool-icon-button" type="button" aria-label="Pan backward half a window" title="Pan backward">←</button>
@@ -153,7 +153,7 @@
         <span><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + wheel zoom</span>
         <span>Wheel pans horizontally</span>
         <span>Double-click resets</span>
-        <span id="timeline-snap-label">Snap: 1 day</span>
+        <span id="timeline-snap-label">Snap: 1 hour</span>
       </div>
 
       <div id="timeline-viewport" class="timeline-viewport" tabindex="0" aria-label="Injection event timeline">
@@ -175,9 +175,9 @@
       <div class="sidebar-scroll">
         <section id="settings-panel" class="tab-panel" role="tabpanel" aria-labelledby="settings-tab">
           <form id="settings-form">
-            <fieldset class="control-group">
-              <legend>Personal calibration</legend>
-              <p class="field-help">Linearly scales the simulated concentration.</p>
+            <fieldset class="control-group personal-calibration-group">
+              <legend style="padding-top: 4px;">Personal calibration</legend>
+              <p class="field-help">The fraction below will linearly scale the simulated concentration. Before starting, you must use your own historical bloodworks to make sure the simulation matches real results. </p>
               <div class="fraction-input" aria-label="Calibration fraction">
                 <label>
                   <span>Numerator</span>

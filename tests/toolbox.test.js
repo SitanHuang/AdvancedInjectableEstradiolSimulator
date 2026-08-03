@@ -24,12 +24,16 @@ test('manual/automatic snapping and placement preference fallback', () => {
   assert.equal(Toolbox.effectiveSnap('auto', 6), 6);
   assert.equal(Toolbox.effectiveSnap(168, 1), 168);
   assert.equal(Toolbox.snap(86, 12), 84);
+  const fresh = Toolbox.createController({ storage: null });
+  assert.equal(fresh.getState().snapOverride, 1);
+  assert.equal(fresh.getEffectiveSnap(24), 1);
   const parsed = Toolbox.parsePreferences('{"version":1,"snapOverride":6,"placement":{"forceInterval":{"doseMg":2,"intervalHours":72,"cycles":0}}}');
   assert.equal(parsed.snapOverride, 6);
   assert.equal(parsed.placement.forceInterval.doseMg, 2);
   assert.equal(parsed.placement.forceInterval.intervalHours, 72);
   assert.equal(parsed.placement.forceInterval.cycles, 4);
   assert.equal(Toolbox.parsePreferences('bad').placement.forceSteady.intervalHours, 84);
+  assert.equal(Toolbox.parsePreferences('{"version":1,"snapOverride":"1"}').snapOverride, 1);
   const repeat = Toolbox.parsePreferences('{"version":1,"placement":{"repeatInjection":{"doseMg":1.5,"intervalHours":48,"count":6}}}').placement.repeatInjection;
   assert.deepEqual(repeat, { doseMg: 1.5, intervalHours: 48, count: 6 });
 });
