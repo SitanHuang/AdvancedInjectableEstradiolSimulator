@@ -25,6 +25,10 @@ function finiteForce(id, offsetHours, doseMg, intervalHours, cycles, resetPrior)
   return { id, type: 'forceInterval', offsetHours, doseMg, intervalHours, cycles, resetPrior };
 }
 
+function repeatInjection(id, offsetHours, doseMg, intervalHours, count) {
+  return { id, type: 'repeatInjection', offsetHours, doseMg, intervalHours, count };
+}
+
 function track(events) {
   return { id: 'track', name: 'EV', ester: 'ev', visible: true, events };
 }
@@ -142,6 +146,24 @@ test('finite force seeds exactly N prior cycles ending one interval before its a
     0
   );
   closeTo(Simulation.evaluateCompiledTrack(compiled, 240, 1), expected);
+});
+
+test('repeated injection applies exactly N doses starting at its anchor', () => {
+  const event = repeatInjection('repeat', 24, 1.5, 72, 3);
+  const compiled = Simulation.compileTrack(track([event]));
+  assert.deepEqual(compiled.events[0].doseTimes, [24, 96, 168]);
+  closeTo(Simulation.evaluateCompiledTrack(compiled, 120, 1),
+    Simulation.impulseAtHours('ev', 96, 1.5) + Simulation.impulseAtHours('ev', 24, 1.5));
+  assert.throws(() => Simulation.compileTrack(track([
+    repeatInjection('bad', 0, 1, 84, 0)
+  ])), /integer from 1 to 1000/);
+});
+
+test('sampling retains every repeated-injection dose time', () => {
+  const sampled = Simulation.sampleTrack(track([
+    repeatInjection('repeat', 7.3, 1, 31.1, 3)
+  ]), 0, 100, { calibration: 1, stepHours: 24, maxPoints: 100 });
+  assert.deepEqual([7.3, 38.4, 69.5].map(time => sampled.points.some(point => Math.abs(point.timeHours - time) < 1e-9)), [true, true, true]);
 });
 
 test('resetting force removes earlier contributions only from its anchor onward', () => {

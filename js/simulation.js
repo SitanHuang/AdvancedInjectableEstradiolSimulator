@@ -30,6 +30,7 @@
   var DEFAULT_CALIBRATION = Object.freeze({ numerator: 432, denominator: 200 });
   var EVENT_TYPES = Object.freeze({
     INJECTION: 'injection',
+    REPEAT_INJECTION: 'repeatInjection',
     FORCE_STEADY_STATE: 'forceSteady',
     FORCE_INTERVALLED_DOSE: 'forceInterval'
   });
@@ -38,7 +39,8 @@
     'forceInterval-reset': 0,
     forceSteady: 1,
     forceInterval: 1,
-    injection: 2
+    injection: 2,
+    repeatInjection: 2
   });
 
   function canonicalEventType(type) {
@@ -167,7 +169,7 @@
 
     var offsetHours = eventOffset(event);
     var doseMg = assertPositive(event.doseMg, 'event.doseMg');
-    var isForce = type !== EVENT_TYPES.INJECTION;
+    var isForce = type === EVENT_TYPES.FORCE_STEADY_STATE || type === EVENT_TYPES.FORCE_INTERVALLED_DOSE;
     if (!isForce && event.resetPrior === true) {
       throw new RangeError('Only force events may reset prior contributions');
     }
@@ -176,6 +178,15 @@
     var steadyState;
     if (type === EVENT_TYPES.INJECTION) {
       doseTimes = [offsetHours];
+    } else if (type === EVENT_TYPES.REPEAT_INJECTION) {
+      var repeatIntervalHours = assertPositive(event.intervalHours, 'event.intervalHours');
+      if (!Number.isInteger(event.count) || event.count < 1 || event.count > 1000) {
+        throw new RangeError('event.count must be an integer from 1 to 1000');
+      }
+      doseTimes = [];
+      for (var repeatIndex = 0; repeatIndex < event.count; repeatIndex += 1) {
+        doseTimes.push(offsetHours + repeatIntervalHours * repeatIndex);
+      }
     } else {
       var intervalHours = assertPositive(event.intervalHours, 'event.intervalHours');
       var doseCount;
@@ -201,6 +212,7 @@
       doseMg: doseMg,
       intervalHours: event.intervalHours,
       cycles: event.cycles,
+      count: event.count,
       resetPrior: isForce && event.resetPrior !== false,
       originalIndex: originalIndex,
       priority: EVENT_PRIORITY[type + (isForce && event.resetPrior !== false ? '-reset' : '')],
@@ -322,9 +334,10 @@
     var firstGrid = Math.ceil(startHours / stepHours) * stepHours;
     for (var t = firstGrid; t < endHours; t += stepHours) values.push(t);
     compiledTrack.events.forEach(function (event) {
-      if (event.offsetHours >= startHours && event.offsetHours <= endHours) {
-        values.push(event.offsetHours);
-      }
+      event.doseTimes.forEach(function (doseTime) {
+        if (doseTime >= startHours && doseTime <= endHours) values.push(doseTime);
+      });
+      if (event.offsetHours >= startHours && event.offsetHours <= endHours) values.push(event.offsetHours);
     });
     values.sort(function (a, b) { return a - b; });
 

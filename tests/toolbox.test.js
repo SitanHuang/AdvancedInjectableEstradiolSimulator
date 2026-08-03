@@ -6,6 +6,7 @@ const Toolbox = require('../js/toolbox.js');
 
 test('tool shortcuts, editable suppression and temporary Pan resolve predictably', () => {
   assert.deepEqual(Toolbox.resolveShortcut({ key: 'I', target: {} }), { action: 'tool', tool: 'injection' });
+  assert.deepEqual(Toolbox.resolveShortcut({ key: 'R', target: {} }), { action: 'tool', tool: 'repeatInjection' });
   assert.deepEqual(Toolbox.resolveShortcut({ key: 'z', ctrlKey: true, shiftKey: true, target: {} }), { action: 'redo' });
   assert.equal(Toolbox.resolveShortcut({ key: 'i', target: { tagName: 'INPUT' } }), null);
   const controller = Toolbox.createController({ storage: null });
@@ -29,6 +30,8 @@ test('manual/automatic snapping and placement preference fallback', () => {
   assert.equal(parsed.placement.forceInterval.intervalHours, 72);
   assert.equal(parsed.placement.forceInterval.cycles, 4);
   assert.equal(Toolbox.parsePreferences('bad').placement.forceSteady.intervalHours, 84);
+  const repeat = Toolbox.parsePreferences('{"version":1,"placement":{"repeatInjection":{"doseMg":1.5,"intervalHours":48,"count":6}}}').placement.repeatInjection;
+  assert.deepEqual(repeat, { doseMg: 1.5, intervalHours: 48, count: 6 });
 });
 
 test('history applies/reverts, caps undo, invalidates redo and preserves atomicity', () => {

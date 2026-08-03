@@ -7,7 +7,7 @@
   'use strict';
 
   var PROJECT_VERSION = 2;
-  var EVENT_TYPES = ['injection', 'forceSteady', 'forceInterval'];
+  var EVENT_TYPES = ['injection', 'repeatInjection', 'forceSteady', 'forceInterval'];
   var DEFAULT_COLORS = ['#6750a4', '#006c4c', '#9c4146', '#00639a', '#755b00', '#815500'];
 
   function makeId(prefix) {
@@ -100,11 +100,15 @@
     if (input.type !== 'injection') {
       if (!finite(input.intervalHours, 0.01, 87600)) errors.push(path + '.intervalHours is invalid.');
       event.intervalHours = input.intervalHours;
-      event.resetPrior = input.resetPrior !== false;
+      if (input.type !== 'repeatInjection') event.resetPrior = input.resetPrior !== false;
     }
     if (input.type === 'forceInterval') {
       if (!Number.isInteger(input.cycles) || input.cycles < 1 || input.cycles > 1000) errors.push(path + '.cycles must be an integer from 1 to 1000.');
       event.cycles = input.cycles;
+    }
+    if (input.type === 'repeatInjection') {
+      if (!Number.isInteger(input.count) || input.count < 1 || input.count > 1000) errors.push(path + '.count must be an integer from 1 to 1000.');
+      event.count = input.count;
     }
     return event;
   }
@@ -226,7 +230,7 @@
       var events = Array.isArray(track.events) ? track.events.map(function (event, i) { return cleanEvent(event, i, errors); }).filter(Boolean) : [];
       var resetAt = Object.create(null);
       events.forEach(function (event) {
-        if (event.type !== 'injection' && event.resetPrior) {
+        if ((event.type === 'forceSteady' || event.type === 'forceInterval') && event.resetPrior) {
           var key = event.offsetHours.toFixed(6);
           if (resetAt[key]) errors.push(path + ' has multiple resetting force events at the same time.');
           resetAt[key] = true;

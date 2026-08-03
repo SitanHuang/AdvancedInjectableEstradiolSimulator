@@ -8,14 +8,19 @@
   var byId = app.byId;
   var all = app.all;
 
+  function isForceType(type) { return type === 'forceSteady' || type === 'forceInterval'; }
+  function hasInterval(type) { return type !== 'injection'; }
+
   app.wouldDuplicateReset = function (track, event, at) {
-    if (!event || event.type === 'injection' || event.resetPrior === false) return false;
-    return track.events.some(function (other) { return other.id !== event.id && other.type !== 'injection' && other.resetPrior !== false && Math.abs(other.offsetHours - at) < 1e-6; });
+    if (!event || !isForceType(event.type) || event.resetPrior === false) return false;
+    return track.events.some(function (other) { return other.id !== event.id && isForceType(other.type) && other.resetPrior !== false && Math.abs(other.offsetHours - at) < 1e-6; });
   };
   app.updateEventFields = function () {
     var type = byId('event-type').value;
-    byId('force-event-fields').hidden = type === 'injection';
-    byId('event-cycle-count-field').hidden = type !== 'forceInterval';
+    byId('force-event-fields').hidden = !hasInterval(type);
+    byId('event-cycle-count-field').hidden = type !== 'forceInterval' && type !== 'repeatInjection';
+    byId('event-cycle-count-label').textContent = type === 'repeatInjection' ? 'Number of doses' : 'Previous cycles';
+    byId('event-reset-prior-field').hidden = !isForceType(type);
   };
   app.updateEventTimeFields = function () {
     var calendar = byId('event-time-mode-calendar').checked;
@@ -40,7 +45,7 @@
     byId('event-calendar-time').value = app.calendarFromOffset(at);
     byId('event-dose').value = source ? source.doseMg : pref.doseMg || 1;
     byId('event-interval-days').value = source && source.intervalHours ? source.intervalHours / 24 : (pref.intervalHours || 84) / 24;
-    byId('event-cycle-count').value = source && source.cycles ? source.cycles : pref.cycles || 4;
+    byId('event-cycle-count').value = source && (source.count || source.cycles) ? (source.count || source.cycles) : pref.count || pref.cycles || 4;
     byId('event-reset-prior').checked = source ? source.resetPrior !== false : pref.resetPrior !== false;
     byId('delete-event-button').hidden = !source;
     byId('event-time-mode-calendar').checked = app.project.settings.timeMode === 'calendar';
@@ -68,11 +73,12 @@
       var type = byId('event-type').value;
       var event = { id: id || State.makeId('event'), type: type, offsetHours: +byId('event-offset-hours').value, doseMg: +byId('event-dose').value };
       if (!Number.isFinite(event.offsetHours) || !(event.doseMg > 0)) throw new Error('Enter a valid time and dose.');
-      if (type !== 'injection') {
+      if (hasInterval(type)) {
         event.intervalHours = +byId('event-interval-days').value * 24;
-        event.resetPrior = byId('event-reset-prior').checked;
         if (!(event.intervalHours > 0)) throw new Error('Interval must be greater than zero.');
+        if (isForceType(type)) event.resetPrior = byId('event-reset-prior').checked;
         if (type === 'forceInterval') { event.cycles = +byId('event-cycle-count').value; if (!Number.isInteger(event.cycles) || event.cycles < 1) throw new Error('Cycles must be a positive integer.'); }
+        if (type === 'repeatInjection') { event.count = +byId('event-cycle-count').value; if (!Number.isInteger(event.count) || event.count < 1) throw new Error('Number of doses must be a positive integer.'); }
       }
       var targetTrackId = byId('event-track').value;
       var targetTrack = app.findTrack(targetTrackId);
@@ -81,7 +87,7 @@
         if (existing) { var old = app.findEvent(id, null, next); old.track.events = old.track.events.filter(function (item) { return item.id !== id; }); }
         app.findTrack(targetTrackId, next).events.push(event);
       }, existing ? 'Event updated.' : 'Event added.');
-      app.toolbox.updatePlacement(type, { doseMg: event.doseMg, intervalHours: event.intervalHours, cycles: event.cycles, resetPrior: event.resetPrior });
+      app.toolbox.updatePlacement(type, { doseMg: event.doseMg, intervalHours: event.intervalHours, cycles: event.cycles, count: event.count, resetPrior: event.resetPrior });
       app.selectedEventId = event.id; app.closePopover('event-dialog');
     } catch (error) { app.toast(error.message, 'error'); }
   });
@@ -94,9 +100,16 @@
       nextEvent.type = byId('inspector-event-type').value;
       nextEvent.offsetHours = +byId('inspector-event-time').value;
       nextEvent.doseMg = +byId('inspector-event-dose').value;
-      if (nextEvent.type !== 'injection') { nextEvent.intervalHours = +byId('inspector-event-interval').value * 24; nextEvent.resetPrior = byId('inspector-event-reset').checked; }
+      if (hasInterval(nextEvent.type)) {
+        nextEvent.intervalHours = +byId('inspector-event-interval').value * 24;
+        if (isForceType(nextEvent.type)) nextEvent.resetPrior = byId('inspector-event-reset').checked;
+        else delete nextEvent.resetPrior;
+      }
       else { delete nextEvent.intervalHours; delete nextEvent.cycles; delete nextEvent.resetPrior; }
       if (nextEvent.type === 'forceInterval') nextEvent.cycles = +byId('inspector-event-cycles').value;
+      else delete nextEvent.cycles;
+      if (nextEvent.type === 'repeatInjection') nextEvent.count = +byId('inspector-event-cycles').value;
+      else delete nextEvent.count;
       var targetTrackId = byId('inspector-event-track').value;
       app.record('Edit event', function (next) {
         var found = app.findEvent(app.selectedEventId, null, next); found.track.events = found.track.events.filter(function (item) { return item.id !== app.selectedEventId; });

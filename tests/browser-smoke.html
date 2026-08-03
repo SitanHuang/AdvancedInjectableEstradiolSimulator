@@ -51,6 +51,7 @@
         doc.getElementById('cancel-event-button').click();
       };
       await testPlacementTool('tool-injection', 'injection');
+      await testPlacementTool('tool-repeat', 'repeatInjection');
       await testPlacementTool('tool-steady', 'forceSteady');
       await testPlacementTool('tool-finite', 'forceInterval');
 

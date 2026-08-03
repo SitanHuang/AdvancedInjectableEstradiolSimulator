@@ -552,6 +552,7 @@ kbd {
 }
 
 .timeline-content[data-active-tool="injection"] .timeline-row-grid,
+.timeline-content[data-active-tool="repeat"] .timeline-row-grid,
 .timeline-content[data-active-tool="steady"] .timeline-row-grid,
 .timeline-content[data-active-tool="finite"] .timeline-row-grid {
   cursor: crosshair;

@@ -48,6 +48,13 @@
     return Number.isFinite(epoch) ? (Date.now() - epoch) / 3600000 : null;
   }
 
+  function eventDoseTimes(event) {
+    if (event.type !== 'repeatInjection') return [event.offsetHours];
+    var times = [];
+    for (var index = 0; index < event.count; index += 1) times.push(event.offsetHours + event.intervalHours * index);
+    return times;
+  }
+
   function interpolate(points, x) {
     if (!points.length || x < pointX(points[0]) || x > pointX(points[points.length - 1])) return null;
     var lo = 0;
@@ -191,14 +198,16 @@
         });
         svg.appendChild(svgNode('path', { d: path, fill: 'none', stroke: item.track.color, class: 'concentration-curve' }));
         item.track.events.forEach(function (event) {
-          if (event.offsetHours < start || event.offsetHours > end) return;
-          var px = xPx(event.offsetHours);
-          svg.appendChild(svgNode('line', {
-            x1: px, y1: margin.top, x2: px, y2: margin.top + plotH,
-            stroke: item.track.color, 'stroke-dasharray': '4 4',
-            class: 'chart-event-mark chart-event-line event-' + event.type,
-            'data-event-id': event.id
-          }));
+          eventDoseTimes(event).forEach(function (doseTime) {
+            if (doseTime < start || doseTime > end) return;
+            var px = xPx(doseTime);
+            svg.appendChild(svgNode('line', {
+              x1: px, y1: margin.top, x2: px, y2: margin.top + plotH,
+              stroke: item.track.color, 'stroke-dasharray': '4 4',
+              class: 'chart-event-mark chart-event-line event-' + event.type,
+              'data-event-id': event.id
+            }));
+          });
         });
       });
 
@@ -245,7 +254,7 @@
       var nearbyThreshold = (layout.end - layout.start) * 0.008;
       current.project.tracks.forEach(function (track) {
         track.events.forEach(function (eventItem) {
-          if (Math.abs(eventItem.offsetHours - time) <= nearbyThreshold) lines.push('<em>' + escapeHtml(eventLabel(eventItem)) + ' · ' + escapeHtml(track.name) + '</em>');
+          if (eventDoseTimes(eventItem).some(function (doseTime) { return Math.abs(doseTime - time) <= nearbyThreshold; })) lines.push('<em>' + escapeHtml(eventLabel(eventItem)) + ' · ' + escapeHtml(track.name) + '</em>');
         });
       });
       tooltip.innerHTML = lines.join('<br>');
@@ -332,6 +341,7 @@
 
   function eventLabel(event) {
     if (event.type === 'injection') return event.doseMg + ' mg injection';
+    if (event.type === 'repeatInjection') return event.count + ' repeated ' + event.doseMg + ' mg injections';
     if (event.type === 'forceSteady') return 'Steady-state seed';
     return event.cycles + '-cycle seed';
   }

@@ -37,6 +37,7 @@
 
   function eventLabel(event) {
     if (event.type === 'injection') return event.doseMg + ' mg injection';
+    if (event.type === 'repeatInjection') return event.count + ' doses · ' + event.doseMg + ' mg/' + (event.intervalHours / 24) + 'd';
     if (event.type === 'forceSteady' || event.type === 'force-steady-state') return 'Steady state · ' + event.doseMg + ' mg/' + (event.intervalHours / 24) + 'd';
     return event.cycles + ' cycles · ' + event.doseMg + ' mg/' + (event.intervalHours / 24) + 'd';
   }
@@ -320,19 +321,27 @@
       });
 
       var lanes = [];
-      track.events.filter(function (event) { return event.offsetHours >= start && event.offsetHours <= end; }).forEach(function (event) {
+      track.events.filter(function (event) {
+        var eventEnd = event.type === 'repeatInjection' ? event.offsetHours + event.intervalHours * (event.count - 1) : event.offsetHours;
+        return eventEnd >= start && event.offsetHours <= end;
+      }).forEach(function (event) {
         var left = (event.offsetHours - start) / span * 100;
         var pixel = (event.offsetHours - start) / span * plotWidth;
         var lane = 0;
         while (lanes[lane] !== undefined && pixel - lanes[lane] < 104) lane += 1;
         lanes[lane] = pixel;
-        if (event.type === 'injection') {
-          var exactLine = document.createElement('span');
-          exactLine.className = 'timeline-event-line timeline-injection-line';
-          exactLine.dataset.eventId = event.id;
-          exactLine.style.left = left + '%';
-          exactLine.style.setProperty('--event-color', track.color);
-          parts.grid.appendChild(exactLine);
+        if (event.type === 'injection' || event.type === 'repeatInjection') {
+          var doseCount = event.type === 'repeatInjection' ? event.count : 1;
+          for (var doseIndex = 0; doseIndex < doseCount; doseIndex += 1) {
+            var doseTime = event.offsetHours + (event.type === 'repeatInjection' ? event.intervalHours * doseIndex : 0);
+            if (doseTime < start || doseTime > end) continue;
+            var exactLine = document.createElement('span');
+            exactLine.className = 'timeline-event-line timeline-injection-line';
+            exactLine.dataset.eventId = event.id;
+            exactLine.style.left = ((doseTime - start) / span * 100) + '%';
+            exactLine.style.setProperty('--event-color', track.color);
+            parts.grid.appendChild(exactLine);
+          }
         }
         var block = document.createElement('button');
         block.type = 'button';
@@ -531,7 +540,10 @@
       if (!currentProject) return;
       var times = [];
       currentProject.tracks.forEach(function (track) {
-        track.events.forEach(function (event) { times.push(event.offsetHours); });
+        track.events.forEach(function (event) {
+          times.push(event.offsetHours);
+          if (event.type === 'repeatInjection') times.push(event.offsetHours + event.intervalHours * (event.count - 1));
+        });
       });
       if (currentProject.controls) {
         (currentProject.controls.constraints || []).concat(currentProject.controls.targets || []).forEach(function (control) {

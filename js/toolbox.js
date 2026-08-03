@@ -12,7 +12,7 @@
   var PREFERENCES_KEY = 'injectable-estradiol-tools.preferences.v1';
   var HISTORY_LIMIT = 100;
   var TOOLS = Object.freeze([
-    'select', 'injection', 'forceSteady', 'forceInterval', 'pan', 'constraint', 'target'
+    'select', 'injection', 'repeatInjection', 'forceSteady', 'forceInterval', 'pan', 'constraint', 'target'
   ]);
   var SNAP_OPTIONS = Object.freeze(['auto', 1, 6, 12, 24, 168]);
   var DEFAULT_PREFERENCES = Object.freeze({
@@ -20,6 +20,7 @@
     snapOverride: '1',
     placement: Object.freeze({
       injection: Object.freeze({ doseMg: 1 }),
+      repeatInjection: Object.freeze({ doseMg: 1, intervalHours: 84, count: 4 }),
       forceSteady: Object.freeze({ doseMg: 1, intervalHours: 84, resetPrior: true }),
       forceInterval: Object.freeze({ doseMg: 1, intervalHours: 84, cycles: 4, resetPrior: true }),
       constraint: Object.freeze({ doseMg: 1, intervalHours: 84 }),
@@ -27,7 +28,7 @@
     })
   });
   var SHORTCUTS = Object.freeze({
-    v: 'select', i: 'injection', s: 'forceSteady', n: 'forceInterval', h: 'pan',
+    v: 'select', i: 'injection', r: 'repeatInjection', s: 'forceSteady', n: 'forceInterval', h: 'pan',
     c: 'constraint', t: 'target'
   });
 
@@ -47,16 +48,17 @@
   function cleanPlacement(source) {
     source = source || {};
     var result = clone(DEFAULT_PREFERENCES.placement);
-    ['injection', 'forceSteady', 'forceInterval'].forEach(function (type) {
+    ['injection', 'repeatInjection', 'forceSteady', 'forceInterval'].forEach(function (type) {
       var input = source[type] || {};
       if (finite(input.doseMg, 0.000001, 10000)) result[type].doseMg = input.doseMg;
       if (type !== 'injection') {
         if (finite(input.intervalHours, 0.01, 87600)) result[type].intervalHours = input.intervalHours;
-        if (typeof input.resetPrior === 'boolean') result[type].resetPrior = input.resetPrior;
+        if (type !== 'repeatInjection' && typeof input.resetPrior === 'boolean') result[type].resetPrior = input.resetPrior;
       }
       if (type === 'forceInterval' && Number.isInteger(input.cycles) && input.cycles >= 1 && input.cycles <= 1000) {
         result[type].cycles = input.cycles;
       }
+      if (type === 'repeatInjection' && Number.isInteger(input.count) && input.count >= 1 && input.count <= 1000) result[type].count = input.count;
     });
     var constraint = source.constraint || {};
     if (finite(constraint.doseMg, 0.000001, 10000)) result.constraint.doseMg = constraint.doseMg;

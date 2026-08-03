@@ -47,6 +47,7 @@
 
   app.eventLabel = function (event) {
     if (event.type === 'injection') return event.doseMg + ' mg injection';
+    if (event.type === 'repeatInjection') return event.count + ' injections · ' + event.doseMg + ' mg/' + app.formatDuration(event.intervalHours);
     if (event.type === 'forceSteady') return 'Steady-state seed · ' + event.doseMg + ' mg/' + app.formatDuration(event.intervalHours);
     return event.cycles + '-cycle seed · ' + event.doseMg + ' mg/' + app.formatDuration(event.intervalHours);
   };
@@ -97,7 +98,10 @@
   };
   app.fitRange = function () {
     var times = [];
-    app.project.tracks.forEach(function (track) { track.events.forEach(function (event) { times.push(event.offsetHours); }); });
+    app.project.tracks.forEach(function (track) { track.events.forEach(function (event) {
+      times.push(event.offsetHours);
+      if (event.type === 'repeatInjection') times.push(event.offsetHours + event.intervalHours * (event.count - 1));
+    }); });
     app.project.controls.constraints.concat(app.project.controls.targets).forEach(function (span) { times.push(span.startHours, span.endHours); });
     if (!times.length) return [0, 336];
     var min = Math.min.apply(Math, times);
@@ -134,7 +138,7 @@
   app.timeline = IET.timeline.create({
     root: app.byId('timeline-content'),
     onCreate: function (trackId, offsetHours, pointer, activeTool) {
-      var type = activeTool === 'forceSteady' || activeTool === 'forceInterval' ? activeTool : 'injection';
+      var type = activeTool === 'repeatInjection' || activeTool === 'forceSteady' || activeTool === 'forceInterval' ? activeTool : 'injection';
       app.openEventPopover(trackId, offsetHours, null, pointer, type);
     },
     onSelect: function (eventId, trackId) {

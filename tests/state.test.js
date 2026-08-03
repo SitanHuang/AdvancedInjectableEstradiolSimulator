@@ -34,6 +34,21 @@ test('project validation round-trips a valid project', () => {
   assert.equal(checked.project.tracks[0].events.length, 5);
 });
 
+test('project validation preserves repeated injection schedules', () => {
+  const project = state.createDefaultProject();
+  project.tracks[0].events.push({
+    id: 'repeat', type: 'repeatInjection', offsetHours: 24, doseMg: 1.2,
+    intervalHours: 72, count: 5
+  });
+  const checked = state.validateProject(project);
+  assert.equal(checked.valid, true, checked.errors.join('\n'));
+  const repeat = checked.project.tracks[0].events.find(event => event.id === 'repeat');
+  assert.deepEqual(repeat, {
+    id: 'repeat', type: 'repeatInjection', offsetHours: 24, doseMg: 1.2,
+    intervalHours: 72, count: 5
+  });
+});
+
 test('project validation rejects invalid ranges and duplicate resets', () => {
   const project = state.createDefaultProject();
   project.settings.viewEndHours = project.settings.viewStartHours;

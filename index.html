@@ -97,6 +97,7 @@
         <div id="toolbox-tools" class="toolbox-group toolbox-modes" role="toolbar" aria-label="Editing tools">
           <button id="tool-select" class="tool-button is-active" type="button" data-tool="select" aria-pressed="true" title="Select (V)"><span aria-hidden="true">↖</span><span>Select</span><kbd>V</kbd></button>
           <button id="tool-injection" class="tool-button" type="button" data-tool="injection" aria-pressed="false" title="Place injection (I)"><span aria-hidden="true">│</span><span>Injection</span><kbd>I</kbd></button>
+          <button id="tool-repeat" class="tool-button" type="button" data-tool="repeat" aria-pressed="false" title="Place repeated injections (R)"><span aria-hidden="true">⋮</span><span>Repeat doses</span><kbd>R</kbd></button>
           <button id="tool-steady" class="tool-button" type="button" data-tool="steady" aria-pressed="false" title="Place steady-state seed (S)"><span aria-hidden="true">≋</span><span>Steady seed</span><kbd>S</kbd></button>
           <button id="tool-finite" class="tool-button" type="button" data-tool="finite" aria-pressed="false" title="Place finite seed (N)"><span aria-hidden="true">N</span><span>Finite seed</span><kbd>N</kbd></button>
           <button id="tool-pan" class="tool-button" type="button" data-tool="pan" aria-pressed="false" title="Pan (H or hold Space)"><span aria-hidden="true">✋</span><span>Pan</span><kbd>H</kbd></button>
@@ -135,12 +136,12 @@
       <div id="selected-event-inspector" class="selection-inspector" aria-live="polite" hidden>
         <span class="selection-inspector-label">Selected event</span>
         <label>Series<select id="inspector-event-track"></select></label>
-        <label>Type<select id="inspector-event-type"><option value="injection">Injection</option><option value="forceSteady">Steady seed</option><option value="forceInterval">Finite seed</option></select></label>
+        <label>Type<select id="inspector-event-type"><option value="injection">Injection</option><option value="repeatInjection">Repeated injections</option><option value="forceSteady">Steady seed</option><option value="forceInterval">Finite seed</option></select></label>
         <label>Time <input id="inspector-event-time" type="number" step="1"><small>h</small></label>
         <label>Dose <input id="inspector-event-dose" type="number" min="0.001" step="0.001"><small>mg</small></label>
         <label id="inspector-event-interval-field">Interval <input id="inspector-event-interval" type="number" min="0.5" step="0.5"><small>d</small></label>
-        <label id="inspector-event-cycles-field">Cycles <input id="inspector-event-cycles" type="number" min="1" step="1"></label>
-        <label class="inline-switch">Reset <input id="inspector-event-reset" type="checkbox" role="switch"></label>
+        <label id="inspector-event-cycles-field"><span id="inspector-event-cycles-label">Cycles</span> <input id="inspector-event-cycles" type="number" min="1" max="1000" step="1"></label>
+        <label id="inspector-event-reset-field" class="inline-switch">Reset <input id="inspector-event-reset" type="checkbox" role="switch"></label>
         <button id="inspector-event-edit" class="tool-text-button" type="button">Open editor</button>
         <button id="inspector-event-duplicate" class="tool-text-button" type="button">Duplicate</button>
         <button id="inspector-event-delete" class="tool-text-button is-danger" type="button">Delete</button>
@@ -462,6 +463,7 @@
             <span>Event type</span>
             <select id="event-type" name="eventType" required>
               <option value="injection">Injection</option>
+              <option value="repeatInjection">Repeated injections</option>
               <option value="forceSteady">Force steady state</option>
               <option value="forceInterval">Force intervalled dose</option>
             </select>
@@ -496,11 +498,11 @@
               <input id="event-interval-days" name="intervalDays" type="number" min="0.5" step="0.5" value="3.5" inputmode="decimal">
             </label>
             <label id="event-cycle-count-field" class="field" hidden>
-              <span>Previous cycles</span>
-              <input id="event-cycle-count" name="cycleCount" type="number" min="1" step="1" value="4" inputmode="numeric">
+              <span id="event-cycle-count-label">Previous cycles</span>
+              <input id="event-cycle-count" name="cycleCount" type="number" min="1" max="1000" step="1" value="4" inputmode="numeric">
             </label>
           </div>
-          <label class="switch-row inset-switch">
+          <label id="event-reset-prior-field" class="switch-row inset-switch">
             <span>
               <strong>Reset earlier contributions</strong>
               <small>Earlier events stop affecting this series after this point.</small>

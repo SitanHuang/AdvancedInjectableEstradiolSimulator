@@ -145,13 +145,16 @@
     byId('inspector-event-dose').value = found.event.doseMg;
     byId('inspector-event-interval').value = found.event.intervalHours ? found.event.intervalHours / 24 : 3.5;
     byId('inspector-event-cycles').value = found.event.cycles || 4;
+    if (found.event.type === 'repeatInjection') byId('inspector-event-cycles').value = found.event.count || 4;
     byId('inspector-event-reset').checked = found.event.resetPrior !== false;
     byId('inspector-event-interval-field').hidden = found.event.type === 'injection';
-    byId('inspector-event-cycles-field').hidden = found.event.type !== 'forceInterval';
+    byId('inspector-event-cycles-field').hidden = found.event.type !== 'forceInterval' && found.event.type !== 'repeatInjection';
+    byId('inspector-event-cycles-label').textContent = found.event.type === 'repeatInjection' ? 'Doses' : 'Cycles';
+    byId('inspector-event-reset-field').hidden = found.event.type === 'injection' || found.event.type === 'repeatInjection';
   };
 
-  app.uiToolName = function (tool) { return tool === 'forceSteady' ? 'steady' : tool === 'forceInterval' ? 'finite' : tool; };
-  app.canonicalTool = function (name) { return name === 'steady' ? 'forceSteady' : name === 'finite' ? 'forceInterval' : name; };
+  app.uiToolName = function (tool) { return tool === 'repeatInjection' ? 'repeat' : tool === 'forceSteady' ? 'steady' : tool === 'forceInterval' ? 'finite' : tool; };
+  app.canonicalTool = function (name) { return name === 'repeat' ? 'repeatInjection' : name === 'steady' ? 'forceSteady' : name === 'finite' ? 'forceInterval' : name; };
   app.currentSnap = function () {
     var width = Math.max(80, byId('timeline-content').clientWidth - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--axis-left')) - 24);
     var automatic = IET.timeline.snapHours(app.project.settings.viewEndHours - app.project.settings.viewStartHours, width);
