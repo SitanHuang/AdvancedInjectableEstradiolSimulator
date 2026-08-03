@@ -55,6 +55,18 @@
       await testPlacementTool('tool-steady', 'forceSteady');
       await testPlacementTool('tool-finite', 'forceInterval');
 
+      doc.getElementById('tool-repeat').click();
+      const repeatGrid = doc.querySelectorAll('.timeline-row-grid')[1];
+      const repeatBounds = repeatGrid.getBoundingClientRect();
+      repeatGrid.dispatchEvent(new view.MouseEvent('click', { bubbles: true, clientX: repeatBounds.left + repeatBounds.width * 0.2, clientY: repeatBounds.top + 15 }));
+      doc.getElementById('event-dose').value = '1.25';
+      doc.getElementById('event-interval-days').value = '2';
+      doc.getElementById('event-cycle-count').value = '3';
+      doc.getElementById('save-event-button').click();
+      await pause(100);
+      assert(doc.querySelector('.timeline-event.event-repeatInjection'), 'repeated-injection event was not saved');
+      assert(doc.querySelectorAll('.chart-event-line.event-repeatInjection').length === 3, 'repeated doses did not each receive a chart marker');
+
       doc.getElementById('timeline-snap-select').value = '1';
       doc.getElementById('timeline-snap-select').dispatchEvent(new view.Event('change', { bubbles: true }));
       doc.getElementById('tool-injection').click();

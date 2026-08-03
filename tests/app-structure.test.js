@@ -30,6 +30,12 @@ test('workspace uses integrated project controls and tabular series data', () =>
   assert.match(html, /<table class="data-table" aria-label="Scheduled events">/, 'events should use a data table');
 });
 
+test('event deletion bypasses validation of hidden editor fields', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.match(html, /id="event-offset-hours"[^>]*step="any"/, 'fractional event offsets should remain valid');
+  assert.match(html, /id="delete-event-button"[^>]*formnovalidate/, 'Delete should not validate unrelated event fields');
+});
+
 test('timeline snapping reaches hours and follows semantic levels', () => {
   assert.equal(timeline.snapHours(48), 1);
   assert.equal(timeline.snapHours(336), 24);

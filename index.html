@@ -484,7 +484,7 @@
           </label>
           <label id="event-offset-hours-field" class="field" hidden>
             <span>Time from epoch <small>hours</small></span>
-            <input id="event-offset-hours" name="offsetHours" type="number" step="1" value="0" required inputmode="decimal">
+            <input id="event-offset-hours" name="offsetHours" type="number" step="any" value="0" required inputmode="decimal">
           </label>
           <label class="field">
             <span>Dose <small>mg</small></span>
@@ -515,7 +515,7 @@
         </div>
       </div>
       <footer class="popover-footer modal-footer">
-        <button id="delete-event-button" class="button button-danger-quiet" value="delete" type="submit" hidden>Delete</button>
+        <button id="delete-event-button" class="button button-danger-quiet" value="delete" type="submit" formnovalidate hidden>Delete</button>
         <span class="modal-footer-spacer"></span>
         <button id="cancel-event-button" class="button button-quiet" value="cancel" type="button">Cancel</button>
         <button id="save-event-button" class="button button-primary" value="save" type="submit">Save event</button>

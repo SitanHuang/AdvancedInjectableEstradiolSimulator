@@ -76,7 +76,7 @@
     input = input && typeof input === 'object' ? input : {};
     return {
       version: PREFERENCES_VERSION,
-      snapOverride: isSnap(input.snapOverride) ? input.snapOverride : 'auto',
+      snapOverride: isSnap(input.snapOverride) ? input.snapOverride : '1',
       placement: cleanPlacement(input.placement)
     };
   }
