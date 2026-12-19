@@ -561,17 +561,30 @@
       onResetView();
     }
 
+    // Normalise wheel deltas to pixels so mice (coarse notches) and trackpads
+    // (many tiny events) move the view in proportion to how far they scroll.
+    function wheelPixels(event, delta) {
+      if (event.deltaMode === 1) return delta * 16;
+      if (event.deltaMode === 2) return delta * 400;
+      return delta;
+    }
+
     function wheel(event) {
       if (event.ctrlKey || event.metaKey) {
         event.preventDefault();
         var rect = host.getBoundingClientRect();
         var usable = Math.max(1, rect.width - axisLeft - rightInset);
         var ratio = (event.clientX - rect.left - axisLeft) / usable;
-        changeView(event.deltaY > 0 ? 1.25 : 0.8, ratio);
+        changeView(Math.exp(Math.max(-100, Math.min(100, wheelPixels(event, event.deltaY))) * 0.0025), ratio);
       } else {
+        // Vertical wheel scrolls the series rows when they overflow the panel;
+        // horizontal wheel / Shift+wheel (deltaX) always pans time.
+        var scroller = host.closest('.timeline-viewport');
+        if (scroller && !event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX) &&
+            scroller.scrollHeight > scroller.clientHeight + 1) return;
         event.preventDefault();
-        var delta = event.deltaX || event.deltaY;
-        pan(delta > 0 ? 0.18 : -0.18);
+        var pixels = wheelPixels(event, event.deltaX || event.deltaY);
+        pan(Math.max(-0.06, Math.min(0.06, pixels / Math.max(1, host.clientWidth - axisLeft - rightInset) * 0.35)));
       }
     }
 

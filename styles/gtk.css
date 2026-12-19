@@ -74,9 +74,14 @@ h3 {
 
 .workspace {
   grid-template-columns: minmax(460px, 1fr) var(--sidebar-width);
-  grid-template-rows: minmax(280px, 1.36fr) minmax(205px, 0.74fr);
+  /* Timeline needs room for header, toolbox, ruler, Control row and at least
+     one series row; scroll the workspace on short windows instead of
+     squeezing the timeline to a sliver. */
+  grid-template-rows: minmax(280px, 1.36fr) minmax(340px, 0.74fr);
   gap: 0;
   padding: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--canvas);
 }
 
