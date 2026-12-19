@@ -1,4 +1,4 @@
-const CACHE_NAME = 'injectable-estradiol-tools-v2';
+const CACHE_NAME = 'injectable-estradiol-tools-v3';
 const APP_FILES = [
   './',
   './index.html',

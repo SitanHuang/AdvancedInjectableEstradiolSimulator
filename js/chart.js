@@ -291,6 +291,14 @@
       onViewChange(settings.viewStartHours + delta, settings.viewEndHours + delta);
     }
 
+    // Normalise wheel deltas to pixels so mice (coarse notches) and trackpads
+    // (many tiny events) move the view in proportion to how far they scroll.
+    function wheelPixels(event, delta) {
+      if (event.deltaMode === 1) return delta * 16;
+      if (event.deltaMode === 2) return delta * 400;
+      return delta;
+    }
+
     function wheel(event) {
       if (!current || !layout) return;
       if (event.ctrlKey || event.metaKey) {
@@ -298,11 +306,11 @@
         var rect = svg.getBoundingClientRect();
         var localX = (event.clientX - rect.left) / Math.max(1, rect.width) * layout.width;
         var ratio = (localX - layout.margin.left) / Math.max(1, layout.plotW);
-        changeView(event.deltaY > 0 ? 1.25 : 0.8, ratio);
+        changeView(Math.exp(Math.max(-100, Math.min(100, wheelPixels(event, event.deltaY))) * 0.0025), ratio);
       } else {
         event.preventDefault();
-        var delta = event.deltaX || event.deltaY;
-        pan(delta > 0 ? 0.18 : -0.18);
+        var pixels = wheelPixels(event, event.deltaX || event.deltaY);
+        pan(Math.max(-0.06, Math.min(0.06, pixels / Math.max(1, layout.plotW) * 0.35)));
       }
     }
 

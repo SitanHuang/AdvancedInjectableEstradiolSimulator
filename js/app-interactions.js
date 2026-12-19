@@ -29,6 +29,11 @@
     var offset = +byId('event-offset-hours').value;
     if (Number.isFinite(offset)) byId('event-calendar-weekday').textContent = IET.chart.formatTime(app.project.settings, offset, true) + ' · ' + app.project.settings.timezone;
   };
+  app.updateEventDoseNote = function () {
+    var track = app.findTrack(byId('event-track').value);
+    var ester = track && IET.EsterData.getEster(track.ester);
+    byId('default-regimen-note').textContent = ester ? 'Doses are in ' + ester.shortName + ' (' + ester.name.toLowerCase() + ').' : 'Doses use the series ester.';
+  };
   app.openEventPopover = function (trackId, offsetHours, eventId, pointer, requestedType) {
     app.populateTrackSelects();
     var found = eventId ? app.findEvent(eventId, trackId) : null;
@@ -50,12 +55,13 @@
     byId('delete-event-button').hidden = !source;
     byId('event-time-mode-calendar').checked = app.project.settings.timeMode === 'calendar';
     byId('event-time-mode-relative').checked = app.project.settings.timeMode !== 'calendar';
-    app.updateEventFields(); app.updateEventTimeFields();
+    app.updateEventDoseNote(); app.updateEventFields(); app.updateEventTimeFields();
     app.positionPopover(byId('event-dialog'), pointer || app.pointerFromEventId(eventId));
     byId('event-dose').focus();
   };
 
   byId('event-type').addEventListener('change', app.updateEventFields);
+  byId('event-track').addEventListener('change', app.updateEventDoseNote);
   all('input[name="eventTimeInputMode"]').forEach(function (input) { input.addEventListener('change', app.updateEventTimeFields); });
   byId('event-offset-hours').addEventListener('input', function () { var at = +this.value; if (Number.isFinite(at)) byId('event-calendar-time').value = app.calendarFromOffset(at); app.updateEventTimeFields(); });
   byId('event-calendar-time').addEventListener('change', function () { try { byId('event-offset-hours').value = app.offsetFromCalendar(this.value); app.updateEventTimeFields(); } catch (error) { app.toast(error.message, 'error'); } });
